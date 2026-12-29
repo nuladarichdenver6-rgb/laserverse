@@ -76,7 +76,7 @@ export class Tracker {
     this.mask = new Uint8Array(w * h)
     this.queue = new Int32Array(w * h)
   }
-  scan(data, min = 174, smoothing = 0.35, hand = false) {
+  scan(data, min = 174, smoothing = 0.35, hand = false, map = null) {
     let { w, h, mask, queue } = this,
       n = w * h,
       sum = 0
@@ -157,6 +157,12 @@ export class Tracker {
       } else {
         let size = Math.max(r - l, b - t) + 1
         if (end < 2 || size > w * 0.038 || end < size * size * 0.12) continue
+        // Reject distractions outside the projection before ranking candidates.
+        if (map) {
+          const point = map({ x: x / w, y: y / h })
+          if (!(point.x >= 0 && point.y >= 0 && point.x <= 1 && point.y <= 1))
+            continue
+        }
         let bg = 0
         for (let j = 0; j < 8; j++) {
           let a = (j * Math.PI) / 4,

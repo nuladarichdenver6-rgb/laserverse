@@ -45,7 +45,7 @@ export function camera({ $, modal, close, state, save, setControl }) {
     stop()
     panel(
       'Laser safety',
-      `<p>Use a certified low-power Class 2 visible red or green laser pointer and a matte projection surface.</p><p>Never aim at people, animals, reflective surfaces or camera lenses. Never look into the beam. Keep the beam below eye level and stop if anyone enters the play area.</p><p>Mirror your display to the projector. Mount the camera facing the wall so all four corners are visible with a small margin. Dim overhead lights. Keep lasers off during calibration.</p><p>Video stays on this device. No recording or uploads.</p><button class="primary" id="consent">I understand · Enable camera</button>`,
+      `<p>Use a certified low-power Class 2 visible red or green laser pointer and a matte projection surface.</p><p>Never aim at people, animals, reflective surfaces or camera lenses. Never look into the beam. Keep the beam below eye level and stop if anyone enters the play area.</p><p><strong>Do not aim at a monitor or TV.</strong> For a regular screen, use mouse or touch. For laser play, mirror the game to a projector and connect a camera to the device running LaserVerse.</p><p>Mount the camera facing the matte wall. All four corners of the projected game must be visible. Keep the pointer off until the ring test.</p><p>Video stays on this device. No recording or uploads.</p><button class="primary" id="consent">I understand · Enable camera</button>`,
     )
     $('#consent').onclick = () => begin(false)
   }
@@ -66,7 +66,8 @@ export function camera({ $, modal, close, state, save, setControl }) {
       close()
     }
   }
-  async function begin(isHand) {
+  async function begin(isHand, deviceId) {
+    stop()
     guard()
     let token = ++sequence
     hand = isHand
@@ -76,7 +77,9 @@ export function camera({ $, modal, close, state, save, setControl }) {
         video: {
           width: { ideal: 1280 },
           height: { ideal: 720 },
-          facingMode: { ideal: hand ? 'user' : 'environment' },
+          ...(deviceId
+            ? { deviceId: { exact: deviceId } }
+            : { facingMode: { ideal: hand ? 'user' : 'environment' } }),
           frameRate: { ideal: 60 },
         },
         audio: false,
@@ -95,12 +98,26 @@ export function camera({ $, modal, close, state, save, setControl }) {
       lastTime = -1
       guide()
       loop(token)
-    } catch {
+    } catch (error) {
       if (token !== sequence) return
       stop()
+      const reason =
+        {
+          NotAllowedError:
+            'Allow camera access in the browser’s site settings and your device privacy settings, then try again.',
+          NotFoundError:
+            'No camera found. Connect a webcam to this device, then try again.',
+          NotReadableError:
+            'The camera is busy or disconnected. Close other camera apps and reconnect it.',
+          OverconstrainedError:
+            'The selected camera is unavailable. Try another camera.',
+        }[error.name] ||
+        'Open the HTTPS site directly in Safari, Chrome or Edge and allow camera access.'
       panel(
         'Camera unavailable',
-        '<p>Use HTTPS or localhost, allow camera access in your browser and close other camera apps. You can also play with mouse or touch.</p><button id="retry">Try again</button>',
+        '<p>' +
+          reason +
+          '</p><p>You can still play using mouse or touch.</p><button id="retry">Try again</button>',
       )
       $('#retry').onclick = () => begin(isHand)
     }
@@ -115,7 +132,13 @@ export function camera({ $, modal, close, state, save, setControl }) {
       lastTime = video.currentTime
       stamp = performance.now()
       let frame = read()
-      hits = tracker.scan(frame, state.brightness, state.smooth / 100, hand)
+      hits = tracker.scan(
+        frame,
+        state.brightness,
+        state.smooth / 100,
+        hand,
+        map,
+      )
       if (preview) {
         let c = preview.getContext('2d')
         c.drawImage(canvas, 0, 0)
@@ -141,19 +164,49 @@ export function camera({ $, modal, close, state, save, setControl }) {
       c.fillText(n, x + 10, y + 10)
     }
   }
+  async function listCameras(select) {
+    const current = stream.getVideoTracks()[0].getSettings().deviceId
+    try {
+      const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(
+        (d) => d.kind === 'videoinput' && d.deviceId,
+      )
+      if (!select.isConnected || !cameras.length) return
+      if (!cameras.some((d) => d.deviceId === current))
+        select.add(new Option('Current camera', ''))
+      cameras.forEach((d, i) =>
+        select.add(
+          new Option(
+            d.label || 'Camera ' + (i + 1),
+            d.deviceId,
+            false,
+            d.deviceId === current,
+          ),
+        ),
+      )
+      select.disabled = select.options.length === 1
+      select.onchange = () => begin(hand, select.value)
+      select.parentElement.hidden = false
+    } catch {
+      /* Some browsers offer only the default stream. */
+    }
+  }
   function guide(message = '') {
     removeScreen()
     points = []
     test = null
+    hits = {}
+    map = null
+    tracker.last = {}
     document.body.classList.add('framing')
     panel(
       hand ? 'Raise your hand' : 'Frame the projection',
-      `<canvas id="camera" width="${w}" height="${h}"></canvas><p id="help">${message || (hand ? 'Move your finger and check the green ring. Your aim will be mirrored in play.' : 'Include the entire screen in view. Keep the camera still. Auto briefly shows a dark then bright screen, or tap the four corners in the video clockwise from top left.')}</p>
+      `<label class="option" hidden>Camera<select id="source"></select></label><canvas id="camera" width="${w}" height="${h}"></canvas><p id="help">${message || (hand ? 'Move your finger and check the green ring. Your aim will be mirrored in play.' : 'You should see the projected game, including all four corners. If you see yourself, reposition or switch cameras. Keep the camera still. Auto briefly shows a dark then bright screen, or tap the four corners in the video clockwise from top left.')}</p>
   ${hand ? '' : '<label class="option">Laser color<select id="color"><option>Both</option><option>Red</option><option>Green</option></select></label><label class="option">Brightness threshold<input type="range" min="115" max="250" id="brightness"></label>'}
   <label class="option">Smoothing<input type="range" min="0" max="85" id="smooth"></label>
   <div class="row">${hand ? '<button class="primary" id="auto">Test hand</button>' : '<button class="primary" id="auto">Auto calibrate</button><button id="undo">Reset corners</button>'}</div>`,
     )
     preview = $('#camera')
+    listCameras($('#source'))
     for (let key of ['color', 'brightness', 'smooth']) {
       let el = $('#' + key)
       if (!el) continue
@@ -239,6 +292,8 @@ export function camera({ $, modal, close, state, save, setControl }) {
   }
   function accuracy() {
     overlay()
+    hits = {}
+    tracker.last = {}
     screen.innerHTML =
       '<canvas style="width:100%;height:100%"></canvas><div style="position:absolute;left:5%;right:5%;top:3%;text-align:center" id="accuracy"></div><div class="row" style="position:absolute;bottom:4%;width:100%;justify-content:center"><button id="redo">Adjust</button><button class="primary" id="accept">Use controls</button><button id="off">Cancel</button></div>'
     test = {
@@ -247,6 +302,7 @@ export function camera({ $, modal, close, state, save, setControl }) {
       errors: [],
       since: 0,
     }
+    $('#accept').disabled = !hand
     testFrame()
     $('#redo').onclick = () => guide()
     $('#off').onclick = () => {
@@ -282,29 +338,51 @@ export function camera({ $, modal, close, state, save, setControl }) {
     marker(c, x, y, 30, 'white')
     marker(c, x, y, 4, 'white')
     let closest = Infinity,
+      nearest,
       aims = mapped()
     for (let k in aims) {
       let a = aims[k].x * W,
         b = aims[k].y * H
       marker(c, a, b, 12, k == 1 ? '#ffa4dd' : '#93ffff')
-      closest = Math.min(closest, Math.hypot(a - x, b - y))
+      const distance = Math.hypot(a - x, b - y)
+      if (distance < closest) {
+        closest = distance
+        nearest = k
+      }
     }
+    if (nearest !== test.pointer) test.since = 0
+    test.pointer = nearest
     if (closest < 30) {
       test.since ||= performance.now()
       if (performance.now() - test.since > 250) {
         errors.push(closest)
         test.count++
+        $('#accept').disabled = false
         test.since = 0
       }
     } else test.since = 0
+    if (!hand && test.count) {
+      const error = Math.round(errors.reduce((a, b) => a + b, 0) / test.count)
+      $('#accuracy').textContent =
+        'Laser verified · ' +
+        error +
+        ' px mean hit error. Select Use controls or try the next ring.'
+      return
+    }
     $('#accuracy').textContent =
-      'Hold aim on the ring · ' +
-      (isFinite(closest) ? Math.round(closest) + ' px away' : 'No signal') +
-      (count
+      (hand
+        ? 'Point at the ring · '
+        : 'Aim at the white ring on the matte wall for ¼ second · ') +
+      (isFinite(closest)
+        ? Math.round(closest) + ' px away'
+        : hand
+          ? 'No hand detected'
+          : 'No dot detected') +
+      (test.count
         ? ' · ' +
-          count +
-          ' hits · ' +
-          Math.round(errors.reduce((a, b) => a + b, 0) / count) +
+          test.count +
+          (test.count === 1 ? ' hit · ' : ' hits · ') +
+          Math.round(errors.reduce((a, b) => a + b, 0) / test.count) +
           ' px mean hit error'
         : '')
   }

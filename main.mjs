@@ -319,8 +319,12 @@ function pause() {
   music.pause()
   modal(
     'Paused',
-    '<div class="row"><button class="primary" id="resume">Resume</button><button id="exit">Exit game</button><button id="quiet">Toggle sound</button></div>',
+    `<p>${cam.active ? (cam.handMode ? 'Hand tracking is active.' : 'Laser tracking is active. If there is no dot, check the camera view and calibrate again.') : 'Mouse and touch are active. A laser needs a connected camera facing a matte projection. Keep lasers away from monitors and TVs.'}</p><div class="row"><button class="primary" id="resume">Resume</button><button id="exit">Exit game</button><button id="quiet">Toggle sound</button><button id="changeMode">Exit & change controls</button></div>`,
   )
+  $('#changeMode').onclick = () => {
+    home()
+    controls()
+  }
   $('#resume').onclick = close
   $('#exit').onclick = () => {
     home()
@@ -331,6 +335,7 @@ function pause() {
     $('#quiet').textContent = state.sound ? 'Mute sound' : 'Enable sound'
   }
 }
+$('#signal').onclick = pause
 $('#pause').onclick = pause
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !dialog.open) {

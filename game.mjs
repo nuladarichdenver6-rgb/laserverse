@@ -3,6 +3,7 @@ export function run({ $, i, practice, state, cam, sound, finish }) {
     c = canvas.getContext('2d'),
     stats = $('#stats'),
     clock = $('#clock'),
+    signal = $('#signal'),
     hint = $('#hint')
   const laser = cam.active && !cam.handMode,
     vs = i === 6,
@@ -497,6 +498,17 @@ export function run({ $, i, practice, state, cam, sound, finish }) {
           { x: p.x * W, y: p.y * H, down: true },
         ])
       : Object.entries(pointers)
+    const status = !cam.active
+      ? 'Mouse / touch · Laser off'
+      : cam.handMode
+        ? aims.length
+          ? 'Hand tracked'
+          : 'No hand'
+        : aims.length
+          ? 'Laser · ' +
+            aims.map(([k]) => (k === '1' ? 'Red' : 'Green')).join(' + ')
+          : 'Laser · No dot'
+    if (signal.textContent !== status) signal.textContent = status
     for (let [k, p] of aims) {
       if (p.down) aim(p, k)
       cross(p.x, p.y, cam.active ? colors[k - 1] : theme[1])
@@ -516,7 +528,11 @@ export function run({ $, i, practice, state, cam, sound, finish }) {
     hint.textContent = practice
       ? 'Practice · Follow the white ring and hit objects'
       : [
-          time < 4 ? 'Hit the rings' : '',
+          time < 4
+            ? cam.active
+              ? 'Aim at the rings'
+              : 'Click or tap the rings'
+            : '',
           time < 5 ? 'Pop fruit · Avoid bombs' : '',
           'Earth shields · ' + lives,
           time < 5 ? 'Chain matching bubbles' : '',

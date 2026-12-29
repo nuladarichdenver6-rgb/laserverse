@@ -711,3 +711,31 @@ body.framing:after {
     gap: 6px;
   }
 }
+#signal {
+  pointer-events: auto;
+  color: var(--accent);
+  font-size: 14px;
+  height: 38px;
+  background: #080c25cb;
+  border-radius: 22px;
+  padding: 0 14px;
+}
+#source {
+  max-width: 73%;
+  text-overflow: ellipsis;
+}
+#accept:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+}
+@media (max-width: 680px) {
+  #signal {
+    position: absolute;
+    top: 46px;
+    right: 0;
+    padding: 0 9px;
+    height: 28px;
+    font-size: 12px;
+  }
+}

@@ -53,3 +53,10 @@ let warped = projection([
   { x: 0, y: 0.75 },
 ])
 assert.ok(Math.abs(warped({ x: 0.5, y: 5 / 12 }).y - 0.5) < 0.001)
+// A brighter taskbar icon outside the playfield must never win over a dot inside.
+d.fill(40)
+box(320, 180, 3, 3, [213, 24, 55])
+box(120, 333, 5, 5, [255, 20, 0])
+assert.equal(tr.scan(d, 185, 0, false, map)[1].x, 321 / w)
+box(320, 180, 3, 3, [40, 40, 40])
+assert.deepEqual(tr.scan(d, 185, 0, false, map), {})

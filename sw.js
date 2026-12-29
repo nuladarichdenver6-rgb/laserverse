@@ -1,4 +1,4 @@
-const cacheName = 'laserverse-v1'
+const cacheName = 'laserverse-v2'
 const files = [
   './',
   './index.html',
