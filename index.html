@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#080a19" />
+    <meta
+      name="description"
+      content="LaserVerse • A local, camera-powered arcade for laser pointers, hands, mouse and touch."
+    />
+    <title>LaserVerse Arcade</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/192.png" />
+    <link rel="apple-touch-icon" href="assets/192.png" />
+  </head>
+  <body>
+    <div id="home">
+      <header>
+        <nav>
+          <div class="logo">
+            <svg viewBox="0 0 54 48">
+              <defs>
+                <linearGradient id="beam" x2="0" y2="1">
+                  <stop stop-color="#5fffff" />
+                  <stop offset="1" stop-color="#009dff" />
+                </linearGradient>
+              </defs>
+              <path
+                fill="url(#beam)"
+                d="M19 2H31L14 33H31L48 2H54L30 46H25L27 41H0Z"
+              />
+              <path fill="#fff" d="M33 10H40L30 28H23Z" /></svg
+            >Laser<span>Verse</span>
+          </div>
+          <div class="spacer"></div>
+          <button id="setup" class="outline" data-icon="scan">
+            Laser Setup
+          </button>
+          <div class="divider"></div>
+          <button
+            class="icon"
+            id="ach"
+            title="Achievements"
+            data-icon="cup"
+          ></button
+          ><button
+            class="icon"
+            id="audio"
+            title="Sound"
+            data-icon="volume"
+          ></button
+          ><button
+            class="icon"
+            id="full"
+            title="Fullscreen"
+            data-icon="full"
+          ></button
+          ><button
+            class="icon"
+            id="settings"
+            title="Settings"
+            data-icon="gear"
+          ></button>
+        </nav>
+      </header>
+      <main>
+        <section id="hero">
+          <div id="art"></div>
+          <div class="copy">
+            <div class="eyebrow" data-icon="bolt">Featured mode</div>
+            <h1></h1>
+            <p id="desc"></p>
+            <div class="row">
+              <button id="play" class="primary" data-icon="play">
+                Play Now</button
+              ><button id="learn" data-icon="info">How to Play</button>
+            </div>
+          </div>
+          <div class="slide">
+            <button
+              class="icon"
+              id="prev"
+              title="Previous mode"
+              data-icon="left"
+            ></button>
+            <div id="dots"></div>
+            <button
+              class="icon"
+              id="next"
+              title="Next mode"
+              data-icon="right"
+            ></button>
+          </div>
+        </section>
+        <div class="sectionHead">
+          <h2 data-icon="grid">Game Modes</h2>
+          <div class="spacer"></div>
+          <button id="input"></button>
+        </div>
+        <div id="games"></div>
+        <footer>
+          <span data-icon="shield"
+            >Local play <b>•</b> Camera stays on device</span
+          ><button id="install" data-icon="download">Install app</button>
+        </footer>
+      </main>
+    </div>
+    <section id="arena" hidden>
+      <canvas id="field"></canvas>
+      <div id="hud">
+        <button
+          id="pause"
+          class="icon"
+          data-icon="pause"
+          title="Pause game"
+        ></button>
+        <div id="stats"></div>
+        <div id="clock"></div>
+      </div>
+      <div id="hint"></div>
+    </section>
+    <video muted playsinline hidden></video>
+    <dialog>
+      <button id="close" class="icon" title="Close" data-icon="close"></button>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="main.mjs"></script>
+  </body>
+</html>
